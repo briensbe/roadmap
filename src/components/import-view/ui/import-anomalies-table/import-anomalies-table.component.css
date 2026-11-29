@@ -585,12 +585,11 @@
   font-style: italic;
 }
 
-.btn-copy-code {
+.btn-copy-icon {
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
   color: var(--text-muted);
   cursor: pointer;
-  padding: 3px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -598,21 +597,39 @@
   transition: all 0.2s ease;
 }
 
-.btn-copy-code:hover {
+.btn-copy-icon:hover {
   background: var(--bg-hover);
   color: var(--text-main);
 }
 
-.btn-copy-code.copied {
+.btn-copy-icon.copied {
   border-color: var(--color-success) !important;
   color: var(--color-success) !important;
   background: rgba(16, 185, 129, 0.15) !important;
 }
 
+.btn-copy-code {
+  padding: 3px;
+}
+
+.btn-copy-row {
+  padding: 5px;
+  border-radius: 6px;
+}
+
 /* ─── Diagnostics / Messages d'écart ─────────────────────────────────────── */
-.anomalies-table th:last-child,
-.anomalies-table td:last-child {
-  min-width: 180px;
+.anomalies-table .diagnostic-col,
+.anomalies-table .diagnostic-cell {
+  min-width: 110px;
+  width: 130px;
+}
+
+.anomalies-table .actions-col,
+.anomalies-table .actions-cell {
+  width: 44px;
+  min-width: 44px;
+  text-align: center;
+  padding: 8px 10px;
 }
 
 .cell-danger {
@@ -632,14 +649,22 @@
   font-weight: 500;
 }
 
+.diagnostic-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
 .anomaly-diag {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
+  gap: 5px;
+  padding: 3px 8px;
   border-radius: 6px;
   font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .anomaly-diag.diag-danger {

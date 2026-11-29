@@ -370,8 +370,11 @@
 
                 <!-- First Service (Col 3) -->
                 <td>
-                  <span class="service-badge" [ngStyle]="getServiceColorStyle(project.services[0].service_name)">
-                    {{ project.services[0].service_name }}
+                  <span
+                    class="service-badge"
+                    [ngStyle]="getServiceColorStyle(project.services[0].service_name)"
+                    [title]="project.services[0].service_name">
+                    {{ getServiceDisplayName(project.services[0].service_name) }}
                   </span>
                 </td>
 
@@ -395,8 +398,11 @@
                 @if (sIdx > 0) {
                   <tr class="table-row service-row">
                     <td>
-                      <span class="service-badge" [ngStyle]="getServiceColorStyle(srv.service_name)">
-                        {{ srv.service_name }}
+                      <span
+                        class="service-badge"
+                        [ngStyle]="getServiceColorStyle(srv.service_name)"
+                        [title]="srv.service_name">
+                        {{ getServiceDisplayName(srv.service_name) }}
                       </span>
                     </td>
                     <td class="text-right num-val">
@@ -606,6 +612,7 @@
       [anomalyFilters]="anomalyFilters()"
       [serviceFilter]="serviceFilter()"
       [filterServices]="filterOptions().services"
+      [serviceDisplayNameMap]="serviceDisplayNameMap()"
       [expandedProjectKeys]="expandedProjects()"
       [copiedCodes]="copiedCodes()"
       (searchQueryChange)="searchQuery.set($event)"

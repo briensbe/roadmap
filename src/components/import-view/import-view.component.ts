@@ -118,6 +118,25 @@ export class ImportViewComponent implements OnInit {
   batchesQuery = this.importService.getBatchesQuery();
   budgetRowsQuery = this.importService.getBudgetRowsQuery(() => this.selectedBatchId());
   projetsQuery = this.projetService.getAllProjetsQuery();
+  serviceMappingsQuery = this.importService.getServiceMappingsQuery();
+
+  // Map Triskell service name (normalized) -> local service name
+  serviceDisplayNameMap = computed<ReadonlyMap<string, string>>(() => {
+    const mappings = this.serviceMappingsQuery.data() || [];
+    const map = new Map<string, string>();
+    for (const mapping of mappings) {
+      const localName = mapping.roadmap_services?.nom?.trim();
+      if (mapping.service_name && localName) {
+        map.set(mapping.service_name.trim().toLowerCase(), localName);
+      }
+    }
+    return map;
+  });
+
+  getServiceDisplayName(serviceName: string): string {
+    if (!serviceName) return '';
+    return this.serviceDisplayNameMap().get(serviceName.trim().toLowerCase()) ?? serviceName;
+  }
 
   // Mutations
   reconcileMutation = this.importService.reconcileRowMutation();

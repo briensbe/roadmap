@@ -23,9 +23,11 @@ import * as Excel from 'exceljs';
 import { downloadWorkbook } from '../../../../utils/excel.utils';
 import {
   ImportAnomaliesGroupedProject,
+  ImportAnomaliesServiceRow,
   ImportAnomaliesStats,
   ImportAnomaliesPmGroup,
 } from '../../import-view.models';
+import { copyAnomalyRowToClipboard } from './anomaly-row-clipboard.utils';
 
 @Component({
   selector: 'app-import-anomalies-table',
@@ -44,6 +46,7 @@ export class ImportAnomaliesTableComponent {
   readonly anomalyFilters = input<string[]>([]);
   readonly serviceFilter = input<string>('all');
   readonly filterServices = input<string[]>([]);
+  readonly serviceDisplayNameMap = input<ReadonlyMap<string, string>>(new Map());
   readonly expandedProjectKeys = input<Set<string>>(new Set());
   readonly copiedCodes = input<Set<string>>(new Set());
 
@@ -61,6 +64,7 @@ export class ImportAnomaliesTableComponent {
   readonly showExportModal = signal<boolean>(false);
   readonly copiedExportText = signal<boolean>(false);
   readonly copiedPmCode = signal<string | null>(null);
+  readonly copiedRowIds = signal<Set<number>>(new Set());
 
   // Icônes
   readonly AlertTriangle = AlertTriangle;
@@ -81,6 +85,34 @@ export class ImportAnomaliesTableComponent {
 
   isProjectExpanded(projectKey: string): boolean {
     return this.expandedProjectKeys().has(projectKey);
+  }
+
+  getServiceDisplayName(serviceName: string): string {
+    if (!serviceName) return '';
+    return this.serviceDisplayNameMap().get(serviceName.trim().toLowerCase()) ?? serviceName;
+  }
+
+  copyAnomalyRow(
+    event: MouseEvent,
+    project: ImportAnomaliesGroupedProject,
+    service: ImportAnomaliesServiceRow,
+  ): void {
+    event.stopPropagation();
+    copyAnomalyRowToClipboard(project, service)
+      .then(() => {
+        const current = new Set(this.copiedRowIds());
+        current.add(service.id);
+        this.copiedRowIds.set(current);
+
+        setTimeout(() => {
+          const updated = new Set(this.copiedRowIds());
+          updated.delete(service.id);
+          this.copiedRowIds.set(updated);
+        }, 2000);
+      })
+      .catch((err) => {
+        console.error('Erreur lors de la copie de la ligne anomalie : ', err);
+      });
   }
 
   getServiceColorStyle(serviceName: string): { [key: string]: string } {
