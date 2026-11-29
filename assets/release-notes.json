@@ -1,5 +1,20 @@
 [
   {
+    "version": "2026.11.29",
+    "date": "2026-11-29",
+    "news": [
+      {
+        "title": "Mode « Jalons » dans la vue Planification",
+        "items": [
+          "Synthèse par équipe (charge, capacité, disponibilité) entre jalons en semaines entières, avec détail dépliable par projets.",
+          "Frise interactive pour inclure ou sauter des jalons (majeures .0 par défaut), mode Plage libre (jalon ou date) et panneau de bornes repliable."
+        ],
+        "imageUrl": "assets/release-notes/2026-11-29-vue-planif-jalons.png",
+        "imageMaxHeight": 250
+      }
+    ]
+  },
+  {
     "version": "2026.11.16",
     "date": "2026-11-16",
     "news": [
