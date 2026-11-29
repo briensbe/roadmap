@@ -57,6 +57,7 @@ export { LucideIconsModule } from './plan-view.models';
 
 import { PlanFilterToolbarComponent } from './ui/plan-filter-toolbar/plan-filter-toolbar.component';
 import { PlanChiffrePopoverComponent } from './ui/plan-chiffre-popover/plan-chiffre-popover.component';
+import { PlanMilestonesMatrixComponent } from './ui/plan-milestones-matrix/plan-milestones-matrix.component';
 
 @Component({
   selector: 'app-plan-view',
@@ -74,6 +75,7 @@ import { PlanChiffrePopoverComponent } from './ui/plan-chiffre-popover/plan-chif
     ServiceSelectionModalComponent,
     PlanFilterToolbarComponent,
     PlanChiffrePopoverComponent,
+    PlanMilestonesMatrixComponent,
   ],
   providers: [
     GridSelectionController,
@@ -403,6 +405,23 @@ export class PlanViewComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.repo.calendarService.getWeekStart(new Date());
   }
 
+  readonly todayWeekStartDate: Date = this.repo.calendarService.getWeekStart(new Date());
+  readonly milestonesDataset = signal<M.PlanRawDataset>({
+    allEquipes: [],
+    allCharges: [],
+    allProjects: [],
+    availableRoles: [],
+    availablePersonnes: [],
+    allJalons: [],
+    allLinks: [],
+    allRoleAttachments: [],
+    allCapacities: [],
+    allChiffres: [],
+    allServices: [],
+    capacityIndex: new Map(),
+    usageMap: new Map(),
+  });
+
   private get dataset(): M.PlanRawDataset {
     return {
       allEquipes: this.allEquipes,
@@ -556,6 +575,7 @@ export class PlanViewComponent implements OnInit, AfterViewInit, OnDestroy {
       this.buildTree();
       this.precalculateResources();
       this.calculateMetrics();
+      this.milestonesDataset.set(this.dataset);
       this.cdr.markForCheck();
     } catch (error) {
       console.error('Error loading data:', error);
@@ -603,6 +623,7 @@ export class PlanViewComponent implements OnInit, AfterViewInit, OnDestroy {
     this.buildTree();
     this.precalculateResources();
     this.calculateMetrics();
+    this.milestonesDataset.set(this.dataset);
     this.cdr.markForCheck();
   }
 

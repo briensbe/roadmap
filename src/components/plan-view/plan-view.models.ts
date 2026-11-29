@@ -57,7 +57,7 @@ import { YearKey, YearPeriod } from '../../utils/year-selection';
 
 export type PlanViewMode = 'project' | 'team' | 'resource' | 'service';
 export type ZoomLevel = 'compact' | 'normal';
-export type PlanningMode = 'saisie' | 'visualisation';
+export type PlanningMode = 'saisie' | 'visualisation' | 'jalons';
 export type ChiffreCategory = 'initial' | 'revise' | 'previsionnel' | 'consomme' | 'restant';
 export type CapacityYearSelection = YearPeriod | 'custom';
 export type PlannedDaysPeriod = YearPeriod;

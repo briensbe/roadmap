@@ -35,6 +35,12 @@
           (click)="planningMode.set('visualisation')">
           Visualisation
         </button>
+        <button
+          class="switch-btn"
+          [class.active]="planningMode() === 'jalons'"
+          (click)="planningMode.set('jalons')">
+          Jalons
+        </button>
       </div>
       @if (isSaving) {
         <div class="saving-status-badge">
@@ -249,7 +255,19 @@
     (clearAllWeekFilters)="clearAllWeekFilters()">
   </app-plan-filter-toolbar>
 
-  <!-- Main calendar with unified scroll -->
+  <!-- Main calendar or Milestones Matrix -->
+  @if (planningMode() === 'jalons') {
+    <app-plan-milestones-matrix
+      [dataset]="milestonesDataset()"
+      [displayedWeeks]="displayedWeeks"
+      [todayWeekStart]="todayWeekStartDate"
+      [filterEquipeIds]="filterEquipeIds()"
+      [filterProjetIds]="filterProjetIds()"
+      [filterResourceIds]="filterResourceIds()"
+      [filterStatusIds]="filterStatusIds()"
+      [globalSearch]="globalSearch()">
+    </app-plan-milestones-matrix>
+  } @else {
   <div class="calendar-wrapper" cdkScrollable>
     <div class="calendar-grid" [class.resizing]="isResizing">
       <!-- Header row (sticky top) -->
@@ -1692,6 +1710,7 @@
       </app-selection-toolbar>
     }
   </div>
+  }
 
   <!-- Modal for linking -->
   @if (showLinkModal) {

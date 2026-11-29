@@ -1,0 +1,696 @@
+<div class="milestones-matrix-container">
+  <!-- Barre de contrôle (repliable) -->
+  <div class="matrix-controls-card" [class.collapsed]="controlsCollapsed()">
+    @if (controlsCollapsed()) {
+      <div
+        class="controls-collapsed-bar"
+        role="button"
+        tabindex="0"
+        (click)="toggleControlsCollapsed()"
+        (keydown.enter)="toggleControlsCollapsed()"
+        (keydown.space)="toggleControlsCollapsed(); $event.preventDefault()">
+        <div class="collapsed-summary">
+          <lucide-icon [img]="subMode() === 'intervals' ? Flag : Calendar" [size]="14" class="summary-icon"></lucide-icon>
+          @if (subMode() === 'intervals') {
+            <span class="summary-pill">{{ envLabels[selectedEnv()].label }}</span>
+            <span class="summary-text">
+              {{ selectedChipIds().size }} borne{{ selectedChipIds().size > 1 ? 's' : '' }} active{{ selectedChipIds().size > 1 ? 's' : '' }}
+              • {{ activeColumns().length }} intervalle{{ activeColumns().length > 1 ? 's' : '' }}
+            </span>
+            @if (startFromToday()) {
+              <span class="summary-pill accent">Depuis aujourd'hui</span>
+            }
+          } @else {
+            <span class="summary-pill">Plage libre</span>
+            @if (customRangeResult().column; as col) {
+              <span class="summary-text">{{ col.title }} ({{ col.weekRangeLabel }})</span>
+            } @else {
+              <span class="summary-text">Aucune plage définie</span>
+            }
+          }
+        </div>
+        <button
+          type="button"
+          class="btn-collapse-controls"
+          (click)="toggleControlsCollapsed(); $event.stopPropagation()"
+          title="Déplier le choix des bornes">
+          <lucide-icon [img]="ChevronDown" [size]="15"></lucide-icon>
+          <span>Configurer les bornes</span>
+        </button>
+      </div>
+    } @else {
+    <div class="controls-top-row">
+      <!-- Switch Intervalles / Plage libre -->
+      <div class="control-group">
+        <span class="control-label">Analyse</span>
+        <div class="segmented-control">
+          <button
+            type="button"
+            class="segment-btn"
+            [class.active]="subMode() === 'intervals'"
+            (click)="subMode.set('intervals')">
+            <lucide-icon [img]="Flag" [size]="14"></lucide-icon>
+            Intervalles
+          </button>
+          <button
+            type="button"
+            class="segment-btn"
+            [class.active]="subMode() === 'custom'"
+            (click)="subMode.set('custom')">
+            <lucide-icon [img]="Calendar" [size]="14"></lucide-icon>
+            Plage libre
+          </button>
+        </div>
+      </div>
+
+      @if (subMode() === 'intervals') {
+        <!-- Sélecteur d'environnement (event_type) -->
+        <div class="control-group">
+          <span class="control-label">Environnement</span>
+          <div class="env-pills">
+            @for (env of environments; track env) {
+              @if (envCounts()[env] > 0 || env === selectedEnv()) {
+                <button
+                  type="button"
+                  class="env-pill"
+                  [class.active]="selectedEnv() === env"
+                  [attr.data-env]="env"
+                  (click)="selectEnvironment(env)">
+                  <span>{{ envLabels[env].label }}</span>
+                  <span class="env-count">{{ envCounts()[env] }}</span>
+                </button>
+              }
+            }
+          </div>
+        </div>
+
+        <!-- Préréglages & option Aujourd'hui -->
+        <div class="control-group control-group-right">
+          <div class="preset-buttons">
+            @if (selectedEnv() !== 'sprint') {
+              <button
+                type="button"
+                class="preset-btn"
+                (click)="applyPreset('majors')"
+                title="Sélectionner uniquement les versions majeures (.0 ou 2 segments)">
+                <lucide-icon [img]="Sparkles" [size]="13"></lucide-icon>
+                Majeures (.0)
+              </button>
+            }
+            <button type="button" class="preset-btn" (click)="applyPreset('all')">Tous</button>
+            <button type="button" class="preset-btn" (click)="applyPreset('none')">Aucun</button>
+          </div>
+
+          <label class="today-toggle">
+            <input
+              type="checkbox"
+              [checked]="startFromToday()"
+              (change)="startFromToday.set($any($event.target).checked)" />
+            <span>Partir d'aujourd'hui</span>
+          </label>
+
+          @if (hasHiddenHistory() || showAllHistory()) {
+            <button
+              type="button"
+              class="preset-btn history-btn"
+              [class.active]="showAllHistory()"
+              (click)="toggleShowAllHistory()">
+              {{ showAllHistory() ? 'Horizon affiché' : 'Tout l’historique' }}
+            </button>
+          }
+        </div>
+      }
+
+      <button
+        type="button"
+        class="btn-collapse-controls"
+        [class.push-right]="subMode() === 'custom'"
+        (click)="toggleControlsCollapsed()"
+        title="Replier le panneau des bornes">
+        <lucide-icon [img]="ChevronUp" [size]="15"></lucide-icon>
+        <span>Replier</span>
+      </button>
+    </div>
+
+    <!-- Frise interactive de bornes (Mode Intervalles) -->
+    @if (subMode() === 'intervals') {
+      <div class="timeline-strip-section">
+        <div class="timeline-strip-header">
+          <span class="timeline-hint">
+            Bornes actives ({{ selectedChipIds().size }}/{{ visibleChips().length }}) — cliquez sur un jalon pour
+            l'inclure ou le sauter :
+          </span>
+        </div>
+
+        @if (visibleChips().length === 0) {
+          <div class="timeline-empty">
+            Aucun jalon de type « {{ envLabels[selectedEnv()].label }} » trouvé.
+          </div>
+        } @else {
+          <div class="timeline-strip">
+            @if (startFromToday()) {
+              <div class="milestone-chip chip-today active">
+                <lucide-icon [img]="Calendar" [size]="12"></lucide-icon>
+                <span class="chip-title">Aujourd'hui</span>
+              </div>
+              <span class="chip-connector"></span>
+            }
+
+            @for (chip of visibleChips(); track chip.id; let isLast = $last) {
+              <button
+                type="button"
+                class="milestone-chip"
+                [class.active]="selectedChipIds().has(chip.id)"
+                [class.is-major]="chip.isMajor"
+                [class.out-of-horizon]="!chip.inLoadedHorizon"
+                (click)="toggleChip(chip.id)"
+                [title]="
+                  chip.jalon.title +
+                  ' — ' +
+                  chip.jalon.event_date +
+                  ' (S' +
+                  chip.weekNumber +
+                  ')' +
+                  (chip.isMajor ? ' • Version majeure' : '')
+                ">
+                <lucide-icon
+                  [img]="selectedChipIds().has(chip.id) ? Check : Circle"
+                  [size]="12"
+                  class="chip-check-icon"></lucide-icon>
+                <span class="chip-title">{{ chip.jalon.title }}</span>
+                <span class="chip-date">{{ chip.dateLabel }}</span>
+                @if (chip.isMajor && selectedEnv() !== 'sprint') {
+                  <span class="chip-major-tag" title="Version majeure">M</span>
+                }
+              </button>
+              @if (!isLast) {
+                <span class="chip-connector"></span>
+              }
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Sélecteurs Début / Fin (Mode Plage libre) -->
+    @if (subMode() === 'custom') {
+      <div class="custom-range-panel">
+        <div class="custom-boundaries-row">
+          <!-- Borne de début -->
+          <div class="boundary-box">
+            <div class="boundary-box-header">
+              <span class="boundary-label">Borne de début</span>
+              <div class="boundary-mode-switch">
+                <button
+                  type="button"
+                  class="mini-tab"
+                  [class.active]="customStartMode() === 'jalon'"
+                  (click)="customStartMode.set('jalon')">
+                  Jalon
+                </button>
+                <button
+                  type="button"
+                  class="mini-tab"
+                  [class.active]="customStartMode() === 'date'"
+                  (click)="customStartMode.set('date')">
+                  Date
+                </button>
+                <button
+                  type="button"
+                  class="mini-tab accent"
+                  (click)="setCustomStartToday()"
+                  title="Positionner la borne de début sur aujourd'hui">
+                  Aujourd'hui
+                </button>
+              </div>
+            </div>
+            @if (customStartMode() === 'jalon') {
+              <select
+                class="boundary-input"
+                [ngModel]="customStartJalonId()"
+                (ngModelChange)="customStartJalonId.set($event)">
+                <option value="">-- Choisir un jalon de début --</option>
+                @for (j of sortedAllJalons(); track j.id || $index) {
+                  <option [value]="j.id">{{ formatJalonOption(j) }}</option>
+                }
+              </select>
+            } @else {
+              <input
+                type="date"
+                class="boundary-input"
+                [ngModel]="customStartDate()"
+                (ngModelChange)="customStartDate.set($event)" />
+            }
+          </div>
+
+          <div class="boundary-arrow">
+            <lucide-icon [img]="ArrowRight" [size]="18"></lucide-icon>
+          </div>
+
+          <!-- Borne de fin -->
+          <div class="boundary-box">
+            <div class="boundary-box-header">
+              <span class="boundary-label">Borne de fin</span>
+              <div class="boundary-mode-switch">
+                <button
+                  type="button"
+                  class="mini-tab"
+                  [class.active]="customEndMode() === 'jalon'"
+                  (click)="customEndMode.set('jalon')">
+                  Jalon
+                </button>
+                <button
+                  type="button"
+                  class="mini-tab"
+                  [class.active]="customEndMode() === 'date'"
+                  (click)="customEndMode.set('date')">
+                  Date
+                </button>
+              </div>
+            </div>
+            @if (customEndMode() === 'jalon') {
+              <select
+                class="boundary-input"
+                [ngModel]="customEndJalonId()"
+                (ngModelChange)="customEndJalonId.set($event)">
+                <option value="">-- Choisir un jalon de fin --</option>
+                @for (j of sortedAllJalons(); track j.id || $index) {
+                  <option [value]="j.id">{{ formatJalonOption(j) }}</option>
+                }
+              </select>
+            } @else {
+              <input
+                type="date"
+                class="boundary-input"
+                [ngModel]="customEndDate()"
+                (ngModelChange)="customEndDate.set($event)" />
+            }
+          </div>
+        </div>
+
+        <!-- Résumé de la plage libre & jalons traversés -->
+        @if (customRangeResult().isInvalidOrder) {
+          <div class="custom-info-banner warning">
+            <lucide-icon [img]="AlertTriangle" [size]="14"></lucide-icon>
+            <span>La borne de début doit être antérieure à la borne de fin.</span>
+          </div>
+        } @else if (customRangeResult().column; as col) {
+          <div class="custom-info-banner">
+            <lucide-icon [img]="Info" [size]="14"></lucide-icon>
+            <span class="banner-weeks">{{ col.weekRangeLabel }}</span>
+            <span class="banner-dates">({{ col.dateRangeLabel }})</span>
+            @if (col.hasOutOfHorizonWeeks) {
+              <span
+                class="horizon-warning-badge"
+                title="Certaines semaines dépassent l'horizon des 53 semaines affichées : la capacité Crewdayz peut être partielle.">
+                <lucide-icon [img]="AlertTriangle" [size]="12"></lucide-icon>
+                Capacité partielle hors horizon
+              </span>
+            }
+            @if (customRangeResult().traversedJalons.length > 0) {
+              <span class="banner-separator">•</span>
+              <span class="traversed-label">
+                {{ customRangeResult().traversedJalons.length }} jalon(s) intermédiaire(s) :
+              </span>
+              <div class="traversed-badges">
+                @for (tj of customRangeResult().traversedJalons; track tj.id || $index) {
+                  <span class="traversed-badge" [title]="tj.title + ' (' + tj.event_date + ')'">
+                    {{ tj.title }} ({{ getShortDate(tj.event_date) }})
+                  </span>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+    }
+  </div>
+
+  <!-- Tableau de résultats -->
+  <div class="matrix-table-wrapper">
+    @if (activeColumns().length === 0) {
+      <div class="matrix-empty-state">
+        <lucide-icon [img]="Flag" [size]="28" class="empty-icon"></lucide-icon>
+        @if (subMode() === 'intervals') {
+          <p class="empty-title">Aucun intervalle à afficher</p>
+          <p class="empty-subtitle">
+            Sélectionnez au moins deux jalons sur la frise ci-dessus (ou un jalon avec « Partir d'aujourd'hui »).
+          </p>
+        } @else {
+          <p class="empty-title">Sélectionnez une borne de début et une borne de fin valides</p>
+          <p class="empty-subtitle">
+            Choisissez un jalon ou une date calendrier pour chaque borne afin de calculer la synthèse par équipe.
+          </p>
+        }
+      </div>
+    } @else if (matrix().rows.length === 0) {
+      <div class="matrix-empty-state">
+        <lucide-icon [img]="SlidersHorizontal" [size]="28" class="empty-icon"></lucide-icon>
+        <p class="empty-title">Aucune équipe ne correspond aux filtres actifs</p>
+        <p class="empty-subtitle">Ajustez ou réinitialisez les filtres globaux dans la barre d'outils.</p>
+      </div>
+    } @else if (subMode() === 'intervals') {
+      <!-- TABLEAU MULTI-INTERVALLES -->
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th class="col-team-sticky">
+              <div class="team-header-content">
+                <span>Équipe / Projets</span>
+                <div class="expand-controls">
+                  <button type="button" class="btn-icon-xs" (click)="expandAllTeams()" title="Tout déplier">
+                    <lucide-icon [img]="SquarePlus" [size]="14"></lucide-icon>
+                  </button>
+                  <button type="button" class="btn-icon-xs" (click)="collapseAllTeams()" title="Tout replier">
+                    <lucide-icon [img]="SquareMinus" [size]="14"></lucide-icon>
+                  </button>
+                </div>
+              </div>
+            </th>
+
+            @for (col of matrix().columns; track col.id) {
+              <th class="col-interval">
+                <div class="col-title-row">
+                  <span class="col-title" [title]="col.title">{{ col.title }}</span>
+                  @if (col.hasOutOfHorizonWeeks) {
+                    <span
+                      class="col-horizon-icon"
+                      title="Capacité Crewdayz approximative / partielle : certaines semaines dépassent l'horizon des 53 semaines affichées">
+                      <lucide-icon [img]="Info" [size]="13"></lucide-icon>
+                    </span>
+                  }
+                </div>
+                <div class="col-weeks">{{ col.weekRangeLabel }}</div>
+                <div class="col-dates">
+                  <span>{{ col.dateRangeLabel }}</span>
+                  @if (col.skippedJalons.length > 0) {
+                    <span class="skipped-pill" [title]="formatSkippedTooltip(col.skippedJalons)">
+                      +{{ col.skippedJalons.length }} sauté{{ col.skippedJalons.length > 1 ? 's' : '' }}
+                    </span>
+                  }
+                </div>
+              </th>
+            }
+
+            <th class="col-interval col-total-header">
+              <div class="col-title-row">
+                <span class="col-title">Total Plage</span>
+              </div>
+              <div class="col-weeks">
+                {{ matrix().columns.length }} intervalle{{ matrix().columns.length > 1 ? 's' : '' }}
+              </div>
+            </th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (row of matrix().rows; track row.equipeId) {
+            <tr class="team-row" (click)="toggleTeamExpanded(row.equipeId)">
+              <td class="col-team-sticky">
+                <div class="team-cell-label">
+                  <span class="team-color-bar" [style.background-color]="row.color || '#3b82f6'"></span>
+                  @if (row.projects.length > 0) {
+                    <lucide-icon
+                      [img]="isTeamExpanded(row.equipeId) ? ChevronDown : ChevronRight"
+                      [size]="15"
+                      class="chevron-icon"></lucide-icon>
+                  } @else {
+                    <span class="chevron-spacer"></span>
+                  }
+                  <div class="team-name-block">
+                    <span class="team-name">{{ row.nom }}</span>
+                    <span class="team-projects-count">
+                      {{ row.projects.length }} projet{{ row.projects.length > 1 ? 's' : '' }}
+                    </span>
+                  </div>
+                </div>
+              </td>
+
+              @for (cell of row.cells; track $index) {
+                <td class="metric-cell" [attr.data-status]="cell.status">
+                  @if (cell.chargeDays > 0 || cell.capacityDays > 0) {
+                    <div class="cell-primary">
+                      <span class="charge-val">{{ cell.chargeDays | number: '1.0-1' }}j</span>
+                      <span class="sep">/</span>
+                      <span class="cap-val">{{ cell.capacityDays | number: '1.0-1' }}j</span>
+                    </div>
+                    <div class="cell-secondary">
+                      <span class="avail-badge" [attr.data-status]="cell.status">
+                        {{ cell.availabilityDays > 0 ? '+' : '' }}{{ cell.availabilityDays | number: '1.0-1' }}j
+                      </span>
+                      @if (cell.occupancyPct !== null) {
+                        <span class="pct-label">{{ cell.occupancyPct }}%</span>
+                      }
+                    </div>
+                    <div class="mini-bar-track">
+                      <div
+                        class="mini-bar-fill"
+                        [attr.data-status]="cell.status"
+                        [style.width.%]="getBarWidth(cell.occupancyPct)"></div>
+                    </div>
+                  } @else {
+                    <span class="empty-dash">—</span>
+                  }
+                </td>
+              }
+
+              <!-- Total Équipe sur la plage -->
+              <td class="metric-cell col-total-cell" [attr.data-status]="row.total.status">
+                @if (row.total.chargeDays > 0 || row.total.capacityDays > 0) {
+                  <div class="cell-primary">
+                    <span class="charge-val">{{ row.total.chargeDays | number: '1.0-1' }}j</span>
+                    <span class="sep">/</span>
+                    <span class="cap-val">{{ row.total.capacityDays | number: '1.0-1' }}j</span>
+                  </div>
+                  <div class="cell-secondary">
+                    <span class="avail-badge" [attr.data-status]="row.total.status">
+                      {{ row.total.availabilityDays > 0 ? '+' : '' }}{{ row.total.availabilityDays | number: '1.0-1' }}j
+                    </span>
+                    @if (row.total.occupancyPct !== null) {
+                      <span class="pct-label">{{ row.total.occupancyPct }}%</span>
+                    }
+                  </div>
+                } @else {
+                  <span class="empty-dash">—</span>
+                }
+              </td>
+            </tr>
+
+            <!-- Lignes Projets dépliées -->
+            @if (isTeamExpanded(row.equipeId)) {
+              @for (projRow of row.projects; track projRow.projet.id) {
+                <tr class="project-subrow">
+                  <td class="col-team-sticky">
+                    <div class="project-cell-label">
+                      <span
+                        class="project-dot"
+                        [style.background-color]="projRow.projet.color || '#94a3b8'"></span>
+                      @if (projRow.projet.code_projet) {
+                        <span class="project-code">{{ projRow.projet.code_projet }}</span>
+                      }
+                      <span class="project-name" [title]="projRow.projet.nom_projet">
+                        {{ projRow.projet.nom_projet }}
+                      </span>
+                    </div>
+                  </td>
+
+                  @for (days of projRow.daysByColumn; track $index) {
+                    <td class="project-days-cell">
+                      @if (days > 0) {
+                        <span>{{ days | number: '1.0-1' }} j</span>
+                      } @else {
+                        <span class="empty-dash">—</span>
+                      }
+                    </td>
+                  }
+
+                  <td class="project-days-cell col-total-cell">
+                    <strong>{{ projRow.totalDays | number: '1.0-1' }} j</strong>
+                  </td>
+                </tr>
+              }
+            }
+          }
+        </tbody>
+
+        <tfoot>
+          <tr class="grand-total-row">
+            <td class="col-team-sticky">
+              <strong>Total Équipes ({{ matrix().rows.length }})</strong>
+            </td>
+            @for (cell of matrix().grandTotalCells; track $index) {
+              <td class="metric-cell" [attr.data-status]="cell.status">
+                <div class="cell-primary">
+                  <span class="charge-val">{{ cell.chargeDays | number: '1.0-1' }}j</span>
+                  <span class="sep">/</span>
+                  <span class="cap-val">{{ cell.capacityDays | number: '1.0-1' }}j</span>
+                </div>
+                <div class="cell-secondary">
+                  <span class="avail-badge" [attr.data-status]="cell.status">
+                    {{ cell.availabilityDays > 0 ? '+' : '' }}{{ cell.availabilityDays | number: '1.0-1' }}j
+                  </span>
+                  @if (cell.occupancyPct !== null) {
+                    <span class="pct-label">{{ cell.occupancyPct }}%</span>
+                  }
+                </div>
+              </td>
+            }
+            <td class="metric-cell col-total-cell" [attr.data-status]="matrix().grandTotal.status">
+              <div class="cell-primary">
+                <span class="charge-val">{{ matrix().grandTotal.chargeDays | number: '1.0-1' }}j</span>
+                <span class="sep">/</span>
+                <span class="cap-val">{{ matrix().grandTotal.capacityDays | number: '1.0-1' }}j</span>
+              </div>
+              <div class="cell-secondary">
+                <span class="avail-badge" [attr.data-status]="matrix().grandTotal.status">
+                  {{ matrix().grandTotal.availabilityDays > 0 ? '+' : '' }}{{
+                    matrix().grandTotal.availabilityDays | number: '1.0-1'
+                  }}j
+                </span>
+                @if (matrix().grandTotal.occupancyPct !== null) {
+                  <span class="pct-label">{{ matrix().grandTotal.occupancyPct }}%</span>
+                }
+              </div>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    } @else {
+      <!-- TABLEAU PLAGE LIBRE (colonnes dédiées Charge / Capacité / Dispo / Occupation) -->
+      <table class="matrix-table custom-range-table">
+        <thead>
+          <tr>
+            <th class="col-team-sticky">
+              <div class="team-header-content">
+                <span>Équipe / Projets</span>
+                <div class="expand-controls">
+                  <button type="button" class="btn-icon-xs" (click)="expandAllTeams()" title="Tout déplier">
+                    <lucide-icon [img]="SquarePlus" [size]="14"></lucide-icon>
+                  </button>
+                  <button type="button" class="btn-icon-xs" (click)="collapseAllTeams()" title="Tout replier">
+                    <lucide-icon [img]="SquareMinus" [size]="14"></lucide-icon>
+                  </button>
+                </div>
+              </div>
+            </th>
+            <th class="col-numeric">Charge planifiée</th>
+            <th class="col-numeric">Capacité totale</th>
+            <th class="col-numeric">Disponibilité</th>
+            <th class="col-occupancy">Occupation</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (row of matrix().rows; track row.equipeId) {
+            <tr class="team-row" (click)="toggleTeamExpanded(row.equipeId)">
+              <td class="col-team-sticky">
+                <div class="team-cell-label">
+                  <span class="team-color-bar" [style.background-color]="row.color || '#3b82f6'"></span>
+                  @if (row.projects.length > 0) {
+                    <lucide-icon
+                      [img]="isTeamExpanded(row.equipeId) ? ChevronDown : ChevronRight"
+                      [size]="15"
+                      class="chevron-icon"></lucide-icon>
+                  } @else {
+                    <span class="chevron-spacer"></span>
+                  }
+                  <div class="team-name-block">
+                    <span class="team-name">{{ row.nom }}</span>
+                    <span class="team-projects-count">
+                      {{ row.projects.length }} projet{{ row.projects.length > 1 ? 's' : '' }}
+                    </span>
+                  </div>
+                </div>
+              </td>
+              <td class="col-numeric">
+                <strong>{{ row.total.chargeDays | number: '1.0-1' }} j</strong>
+              </td>
+              <td class="col-numeric">{{ row.total.capacityDays | number: '1.0-1' }} j</td>
+              <td class="col-numeric">
+                <span class="avail-badge large" [attr.data-status]="row.total.status">
+                  {{ row.total.availabilityDays > 0 ? '+' : '' }}{{ row.total.availabilityDays | number: '1.0-1' }} j
+                </span>
+              </td>
+              <td class="col-occupancy">
+                @if (row.total.occupancyPct !== null) {
+                  <div class="occupancy-cell-wrap">
+                    <div class="mini-bar-track wide">
+                      <div
+                        class="mini-bar-fill"
+                        [attr.data-status]="row.total.status"
+                        [style.width.%]="getBarWidth(row.total.occupancyPct)"></div>
+                    </div>
+                    <span class="pct-label">{{ row.total.occupancyPct }}%</span>
+                  </div>
+                } @else {
+                  <span class="empty-dash">—</span>
+                }
+              </td>
+            </tr>
+
+            @if (isTeamExpanded(row.equipeId)) {
+              @for (projRow of row.projects; track projRow.projet.id) {
+                <tr class="project-subrow">
+                  <td class="col-team-sticky">
+                    <div class="project-cell-label">
+                      <span
+                        class="project-dot"
+                        [style.background-color]="projRow.projet.color || '#94a3b8'"></span>
+                      @if (projRow.projet.code_projet) {
+                        <span class="project-code">{{ projRow.projet.code_projet }}</span>
+                      }
+                      <span class="project-name" [title]="projRow.projet.nom_projet">
+                        {{ projRow.projet.nom_projet }}
+                      </span>
+                    </div>
+                  </td>
+                  <td class="col-numeric">{{ projRow.totalDays | number: '1.0-1' }} j</td>
+                  <td class="col-numeric"><span class="empty-dash">—</span></td>
+                  <td class="col-numeric"><span class="empty-dash">—</span></td>
+                  <td class="col-occupancy"><span class="empty-dash">—</span></td>
+                </tr>
+              }
+            }
+          }
+        </tbody>
+
+        <tfoot>
+          <tr class="grand-total-row">
+            <td class="col-team-sticky">
+              <strong>Total Équipes ({{ matrix().rows.length }})</strong>
+            </td>
+            <td class="col-numeric">
+              <strong>{{ matrix().grandTotal.chargeDays | number: '1.0-1' }} j</strong>
+            </td>
+            <td class="col-numeric">
+              <strong>{{ matrix().grandTotal.capacityDays | number: '1.0-1' }} j</strong>
+            </td>
+            <td class="col-numeric">
+              <span class="avail-badge large" [attr.data-status]="matrix().grandTotal.status">
+                {{ matrix().grandTotal.availabilityDays > 0 ? '+' : '' }}{{
+                  matrix().grandTotal.availabilityDays | number: '1.0-1'
+                }} j
+              </span>
+            </td>
+            <td class="col-occupancy">
+              @if (matrix().grandTotal.occupancyPct !== null) {
+                <div class="occupancy-cell-wrap">
+                  <div class="mini-bar-track wide">
+                    <div
+                      class="mini-bar-fill"
+                      [attr.data-status]="matrix().grandTotal.status"
+                      [style.width.%]="getBarWidth(matrix().grandTotal.occupancyPct)"></div>
+                  </div>
+                  <span class="pct-label">{{ matrix().grandTotal.occupancyPct }}%</span>
+                </div>
+              } @else {
+                <span class="empty-dash">—</span>
+              }
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    }
+  </div>
+</div>
