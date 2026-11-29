@@ -4,6 +4,13 @@
     "date": "2026-11-29",
     "news": [
       {
+        "title": "Vue Anomalies (Import Triskell)",
+        "items": [
+          "Copie rapide en bout de ligne d'anomalie au format tableau (Excel et Confluence Data Center).",
+          "Colonne Écart compactée (signalétique + écart JH sur les lignes de service) et affichage du libellé de service local lorsqu'un mapping existe."
+        ]
+      },
+      {
         "title": "Mode « Jalons » dans la vue Planification",
         "items": [
           "Synthèse par équipe (charge, capacité, disponibilité) entre jalons en semaines entières, avec détail dépliable par projets.",
