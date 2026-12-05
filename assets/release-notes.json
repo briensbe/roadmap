@@ -1,5 +1,17 @@
 [
   {
+    "version": "2026.12.05",
+    "date": "2026-12-05",
+    "news": [
+      {
+        "title": "Interface",
+        "items": [
+          "Remplacement du favicon par le logo vectoriel (SVG) de l'application."
+        ]
+      }
+    ]
+  },
+  {
     "version": "2026.11.29",
     "date": "2026-11-29",
     "news": [
