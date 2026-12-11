@@ -128,6 +128,16 @@
             }
           </div>
         </div>
+        <app-default-filter-control
+          [compact]="true"
+          [hasActiveFilters]="defaultFilterCtrl.hasActiveFilters()"
+          [hasSavedDefault]="defaultFilterCtrl.hasSavedDefault()"
+          [isMatchingDefault]="defaultFilterCtrl.isMatchingDefault()"
+          [showNudge]="defaultFilterCtrl.showNudge()"
+          (saveDefault)="defaultFilterCtrl.saveDefault()"
+          (restoreDefault)="defaultFilterCtrl.restoreDefault()"
+          (clearDefault)="defaultFilterCtrl.clearDefault()"
+          (dismissNudge)="defaultFilterCtrl.dismissNudge()" />
       </div>
       <div class="filter-item">
         <select

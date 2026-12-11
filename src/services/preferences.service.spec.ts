@@ -170,4 +170,49 @@ describe('PreferencesService', () => {
 
     expect(mockUpsert).toHaveBeenCalledTimes(1);
   });
+
+  it('should save and clear explicit default filters immediately and mark hint seen', async () => {
+    userSignal.set(mockUser);
+
+    expect(service.getDefaultFilters('capacity')).toBeNull();
+    expect(service.hasSeenFilterDefaultHint()).toBe(false);
+
+    await service.saveDefaultFilters('capacity', { selectedTeamIds: ['team-1'] });
+
+    expect(service.getDefaultFilters('capacity')).toEqual({ selectedTeamIds: ['team-1'] });
+    expect(service.hasSeenFilterDefaultHint()).toBe(true);
+    expect(mockUpsert).toHaveBeenCalledTimes(1);
+    expect(service.isDirty()).toBe(false);
+
+    await service.clearDefaultFilters('capacity');
+
+    expect(service.getDefaultFilters('capacity')).toBeNull();
+    expect(mockUpsert).toHaveBeenCalledTimes(2);
+    expect(service.isDirty()).toBe(false);
+  });
+
+  it('should persist markFilterDefaultHintSeen immediately', async () => {
+    userSignal.set(mockUser);
+
+    await service.markFilterDefaultHintSeen();
+
+    expect(service.hasSeenFilterDefaultHint()).toBe(true);
+    expect(mockUpsert).toHaveBeenCalledTimes(1);
+
+    // Second call is a no-op
+    await service.markFilterDefaultHintSeen();
+    expect(mockUpsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('should NOT flush on visibilitychange or pagehide events', () => {
+    userSignal.set(mockUser);
+    service.setTheme('dark');
+    expect(service.isDirty()).toBe(true);
+
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('pagehide'));
+
+    expect(mockUpsert).not.toHaveBeenCalled();
+  });
 });

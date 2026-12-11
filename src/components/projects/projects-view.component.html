@@ -34,16 +34,16 @@
   </div>
 
   <div class="projects-controls">
-    <div class="search-box">
-      <input
-        type="text"
-        [ngModel]="searchQuery()"
-        (ngModelChange)="searchQuery.set($event)"
-        placeholder="Rechercher un projet..."
-        class="search-input" />
-    </div>
+    <div class="controls-left">
+      <div class="search-box">
+        <input
+          type="text"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          placeholder="Rechercher un projet..."
+          class="search-input" />
+      </div>
 
-    <div class="controls-right">
       <div class="status-dropdown-container">
         <div
           class="filter-select select-trigger"
@@ -86,6 +86,19 @@
         }
       </div>
 
+      <app-default-filter-control
+        [compact]="true"
+        [hasActiveFilters]="defaultFilterCtrl.hasActiveFilters()"
+        [hasSavedDefault]="defaultFilterCtrl.hasSavedDefault()"
+        [isMatchingDefault]="defaultFilterCtrl.isMatchingDefault()"
+        [showNudge]="defaultFilterCtrl.showNudge()"
+        (saveDefault)="defaultFilterCtrl.saveDefault()"
+        (restoreDefault)="defaultFilterCtrl.restoreDefault()"
+        (clearDefault)="defaultFilterCtrl.clearDefault()"
+        (dismissNudge)="defaultFilterCtrl.dismissNudge()" />
+    </div>
+
+    <div class="controls-right">
       <div class="view-toggle">
         <button
           class="toggle-btn"

@@ -540,6 +540,22 @@ export class SupabaseService {
         this._isPasswordRecovery.set(false);
       }
 
+      // Évite de recharger le profil et de ré-émettre _user/authState$ lors d'un retour sur l'onglet
+      // (SIGNED_IN / TOKEN_REFRESHED) si le même utilisateur est déjà actif avec son profil chargé.
+      const currentUser = this._user();
+      const currentProfile = this._userProfile();
+      if (
+        event !== 'SIGNED_OUT' &&
+        event !== 'PASSWORD_RECOVERY' &&
+        session?.user &&
+        currentUser?.id === session.user.id &&
+        currentProfile?.id === session.user.id
+      ) {
+        this._accessToken = session.access_token ?? null;
+        sessionStorage.setItem(sessionStorageUserKey, JSON.stringify(session.user));
+        return;
+      }
+
       this.authState$.next({ event, session });
       this._user.set(session?.user ?? null);
       this._accessToken = session?.access_token ?? null;

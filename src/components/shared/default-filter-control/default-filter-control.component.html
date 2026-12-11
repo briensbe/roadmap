@@ -1,0 +1,79 @@
+@if (hasActiveFilters() || hasSavedDefault()) {
+  <div class="default-filter-control" [class.compact]="compact()">
+    @if (!hasSavedDefault() && hasActiveFilters()) {
+      <button
+        type="button"
+        class="dfc-btn dfc-btn-save"
+        (click)="saveDefault.emit()"
+        title="Mémoriser ce filtre pour vos prochaines connexions">
+        <lucide-icon [img]="Pin" [size]="13"></lucide-icon>
+        <span>Définir par défaut</span>
+      </button>
+
+      @if (showNudge()) {
+        <div class="dfc-nudge" role="status" (click)="$event.stopPropagation()">
+          <span class="dfc-nudge-text">
+            Gardez ce filtre pour vos prochaines connexions en cliquant sur « Définir par défaut ».
+          </span>
+          <button
+            type="button"
+            class="dfc-nudge-close"
+            (click)="dismissNudge.emit()"
+            title="Ne plus afficher"
+            aria-label="Fermer l'astuce">
+            <lucide-icon [img]="X" [size]="12"></lucide-icon>
+          </button>
+        </div>
+      }
+    } @else if (hasSavedDefault() && isMatchingDefault()) {
+      <div class="dfc-badge-saved" title="Ce filtre est votre filtre par défaut">
+        <lucide-icon [img]="Check" [size]="13"></lucide-icon>
+        <span>Par défaut</span>
+        <button
+          type="button"
+          class="dfc-icon-clear"
+          (click)="clearDefault.emit()"
+          title="Supprimer le filtre par défaut"
+          aria-label="Supprimer le filtre par défaut">
+          <lucide-icon [img]="X" [size]="12"></lucide-icon>
+        </button>
+      </div>
+    } @else if (hasSavedDefault() && !isMatchingDefault()) {
+      @if (hasActiveFilters()) {
+        <button
+          type="button"
+          class="dfc-btn dfc-btn-update"
+          (click)="saveDefault.emit()"
+          title="Remplacer votre filtre par défaut par la sélection actuelle">
+          <lucide-icon [img]="Pin" [size]="13"></lucide-icon>
+          <span>Mettre à jour</span>
+        </button>
+        <button
+          type="button"
+          class="dfc-btn dfc-btn-restore-icon"
+          (click)="restoreDefault.emit()"
+          title="Revenir à votre filtre par défaut"
+          aria-label="Revenir à votre filtre par défaut">
+          <lucide-icon [img]="RotateCcw" [size]="13"></lucide-icon>
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="dfc-btn dfc-btn-restore"
+          (click)="restoreDefault.emit()"
+          title="Réappliquer votre filtre par défaut">
+          <lucide-icon [img]="RotateCcw" [size]="13"></lucide-icon>
+          <span>Mon défaut</span>
+        </button>
+        <button
+          type="button"
+          class="dfc-btn dfc-btn-clear-icon"
+          (click)="clearDefault.emit()"
+          title="Supprimer le filtre par défaut"
+          aria-label="Supprimer le filtre par défaut">
+          <lucide-icon [img]="X" [size]="12"></lucide-icon>
+        </button>
+      }
+    }
+  </div>
+}

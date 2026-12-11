@@ -11,6 +11,7 @@ import {
 import { Equipe, Projet, Role, Personne } from '../../../../models/types';
 import { SizeFilterCriterion, SizeFilterOperator } from '../../plan-view.models';
 import { YearKey } from '../../../../utils/year-selection';
+import { DefaultFilterControlComponent } from '../../../shared/default-filter-control/default-filter-control.component';
 
 @Component({
   selector: 'app-plan-filter-toolbar',
@@ -19,6 +20,7 @@ import { YearKey } from '../../../../utils/year-selection';
     CommonModule,
     FormsModule,
     LucideAngularModule,
+    DefaultFilterControlComponent,
   ],
   templateUrl: './plan-filter-toolbar.component.html',
   styleUrl: './plan-filter-toolbar.component.css',
@@ -76,6 +78,12 @@ export class PlanFilterToolbarComponent {
   // Semaines filtrées
   readonly filteredWeekCount = input<number>(0);
 
+  // Filtre par défaut explicite
+  readonly hasActiveDefaultableFilters = input<boolean>(false);
+  readonly hasSavedDefaultFilter = input<boolean>(false);
+  readonly isMatchingDefaultFilter = input<boolean>(false);
+  readonly showDefaultFilterNudge = input<boolean>(false);
+
   // Outputs vers le parent
   readonly toggleGlobalFilters = output<void>();
   readonly clearAllFilters = output<void>();
@@ -109,6 +117,11 @@ export class PlanFilterToolbarComponent {
   readonly sizeValueChange = output<number | null>();
 
   readonly clearAllWeekFilters = output<void>();
+
+  readonly saveDefaultFilter = output<void>();
+  readonly restoreDefaultFilter = output<void>();
+  readonly clearDefaultFilter = output<void>();
+  readonly dismissDefaultFilterNudge = output<void>();
 
   // Icônes
   readonly Filter = Filter;

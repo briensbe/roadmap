@@ -109,11 +109,22 @@
 }
 
 .projects-controls {
+  position: relative;
+  z-index: 200;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
   margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.controls-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
   flex-wrap: wrap;
 }
 

@@ -1,13 +1,6 @@
 import { ThemePreference } from '../services/theme.service';
 
-export interface PlanScreenPreferences {
-  viewMode?: 'resource' | 'projet' | 'service';
-  zoomLevel?: 'compact' | 'normal';
-  showAvailability?: boolean;
-  planningMode?: 'saisie' | 'lecture';
-  chiffreMode?: 'previsionnel' | 'consomme';
-  selectedCapacityYear?: string;
-  labelColumnWidth?: number;
+export interface PlanDefaultFilters {
   weekFilters?: number[];
   filterEquipeIds?: string[];
   filterProjetIds?: string[];
@@ -21,25 +14,51 @@ export interface PlanScreenPreferences {
   filterSizeCriterion?: string;
   filterSizeOperator?: string;
   filterSizeValue?: number | null;
-  globalSearch?: string;
+}
+
+export interface CapacityDefaultFilters {
+  selectedTeamIds?: string[];
+}
+
+export interface ProjectsDefaultFilters {
+  statusFilter?: string[];
+}
+
+export interface ScreenDefaultFiltersMap {
+  plan: PlanDefaultFilters;
+  capacity: CapacityDefaultFilters;
+  projects: ProjectsDefaultFilters;
+}
+
+export type DefaultFiltersScreenKey = keyof ScreenDefaultFiltersMap;
+
+export interface PlanScreenPreferences {
+  viewMode?: 'resource' | 'projet' | 'service';
+  zoomLevel?: 'compact' | 'normal';
+  showAvailability?: boolean;
+  planningMode?: 'saisie' | 'lecture' | 'visualisation' | 'jalons';
+  chiffreMode?: 'previsionnel' | 'consomme' | 'initial' | 'revise' | 'restant';
+  selectedCapacityYear?: string;
+  labelColumnWidth?: number;
   hasSeenTutorialActions?: boolean;
   hasSeenTutorialViewMode?: boolean;
+  defaultFilters?: PlanDefaultFilters;
 }
 
 export interface CapacityScreenPreferences {
   zoomLevel?: 'compact' | 'normal';
-  selectedTeamIds?: string[];
   selectedCapacityYear?: string;
+  defaultFilters?: CapacityDefaultFilters;
 }
 
 export interface ProjectsScreenPreferences {
   viewMode?: 'list' | 'card' | 'table';
-  statusFilter?: string[];
-  searchQuery?: string;
+  defaultFilters?: ProjectsDefaultFilters;
 }
 
 export interface RoadmapUserPreferences {
   theme?: ThemePreference;
+  hasSeenFilterDefaultHint?: boolean;
   releaseNotes?: {
     lastSeenVersion?: string;
   };

@@ -6,6 +6,16 @@
       <span class="summary-text">{{ activeFiltersSummary() }}</span>
     </div>
     <div class="summary-actions">
+      <app-default-filter-control
+        [compact]="true"
+        [hasActiveFilters]="hasActiveDefaultableFilters()"
+        [hasSavedDefault]="hasSavedDefaultFilter()"
+        [isMatchingDefault]="isMatchingDefaultFilter()"
+        [showNudge]="showDefaultFilterNudge()"
+        (saveDefault)="saveDefaultFilter.emit()"
+        (restoreDefault)="restoreDefaultFilter.emit()"
+        (clearDefault)="clearDefaultFilter.emit()"
+        (dismissNudge)="dismissDefaultFilterNudge.emit()" />
       <button class="btn-summary btn-show" (click)="toggleGlobalFilters.emit()">Modifier</button>
       <button class="btn-summary btn-clear" (click)="clearAllFilters.emit()" title="Réinitialiser tous les filtres">
         <lucide-icon [img]="Trash2" [size]="12"></lucide-icon>
@@ -401,5 +411,16 @@
         </button>
       </div>
     }
+    <div class="default-filter-actions">
+      <app-default-filter-control
+        [hasActiveFilters]="hasActiveDefaultableFilters()"
+        [hasSavedDefault]="hasSavedDefaultFilter()"
+        [isMatchingDefault]="isMatchingDefaultFilter()"
+        [showNudge]="showDefaultFilterNudge()"
+        (saveDefault)="saveDefaultFilter.emit()"
+        (restoreDefault)="restoreDefaultFilter.emit()"
+        (clearDefault)="clearDefaultFilter.emit()"
+        (dismissNudge)="dismissDefaultFilterNudge.emit()" />
+    </div>
   </div>
 }

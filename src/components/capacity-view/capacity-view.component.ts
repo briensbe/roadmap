@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { SelectionToolbarComponent } from '../selection-toolbar.component';
 import { ConfirmModalComponent } from '../confirm-modal.component';
 import { CrewdayzMappingModalComponent } from '../crewdayz-mapping/crewdayz-mapping-modal.component';
+import { DefaultFilterControlComponent } from '../shared/default-filter-control/default-filter-control.component';
 import { Equipe, Role, Personne, LoadDataOptions } from '../../models/types';
 import {
   CapacitySourceConfig,
@@ -35,6 +36,8 @@ import {
   LoaderCircle,
 } from 'lucide-angular';
 import { storageSignal } from '../../utils/storage-signal';
+import { createDefaultFilterController } from '../../utils/default-filter-state';
+import { CapacityDefaultFilters } from '../../models/preferences.model';
 import { YearKey, YearPeriod, getSelectableYears } from '../../utils/year-selection';
 import { ToastService } from '../../services/toast.service';
 import { PermissionService } from '../../services/permission.service';
@@ -95,6 +98,7 @@ export class LucideIconsModule {}
     SelectionToolbarComponent,
     ConfirmModalComponent,
     CrewdayzMappingModalComponent,
+    DefaultFilterControlComponent,
   ],
   providers: [HoverTooltipController, CapacityGridSelectionController],
   templateUrl: './capacity-view.component.html',
@@ -121,6 +125,17 @@ export class CapacityViewComponent implements OnInit, OnDestroy {
   allEquipes: Equipe[] = [];
 
   selectedTeamIds = storageSignal<string[]>('capacity-view-selected-teams', []);
+  readonly defaultFilterCtrl = createDefaultFilterController({
+    screen: 'capacity',
+    storageKeys: ['capacity-view-selected-teams'],
+    getCurrentFilters: (): CapacityDefaultFilters => ({
+      selectedTeamIds: [...this.selectedTeamIds()],
+    }),
+    hasActiveFilters: () => this.selectedTeamIds().length > 0,
+    applyFilters: (f) => {
+      this.selectedTeamIds.set(f.selectedTeamIds ? [...f.selectedTeamIds] : []);
+    },
+  });
   showTeamDropdown = false;
   resourceSearch = '';
   selectedResourceNames: Set<string> = new Set();

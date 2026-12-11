@@ -25,9 +25,12 @@ import {
 } from 'lucide-angular';
 import { ConfirmModalComponent } from '../confirm-modal.component';
 import { ProjectModalComponent } from '../project-modal.component';
+import { DefaultFilterControlComponent } from '../shared/default-filter-control/default-filter-control.component';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { calculateNewRank, sortByRank } from '../../utils/lexorank.utils';
 import { storageSignal } from '../../utils/storage-signal';
+import { createDefaultFilterController } from '../../utils/default-filter-state';
+import { ProjectsDefaultFilters } from '../../models/preferences.model';
 import * as Excel from 'exceljs';
 import { downloadWorkbook, readWorkbookFromFile } from '../../utils/excel.utils';
 import { textContains } from '../../utils/text.utils';
@@ -42,6 +45,7 @@ import { textContains } from '../../utils/text.utils';
     LucideAngularModule,
     ConfirmModalComponent,
     ProjectModalComponent,
+    DefaultFilterControlComponent,
     DragDropModule,
   ],
   templateUrl: './projects-view.component.html',
@@ -52,6 +56,18 @@ export class ProjectsViewComponent implements OnInit {
   viewMode = storageSignal<'list' | 'card' | 'table'>('projects_view_mode', 'list');
   searchQuery = storageSignal<string>('projects_view_search_query', '');
   statusFilter = storageSignal<string[]>('projects_view_status_filter', []);
+  readonly defaultFilterCtrl = createDefaultFilterController({
+    screen: 'projects',
+    storageKeys: ['projects_view_status_filter'],
+    getCurrentFilters: (): ProjectsDefaultFilters => ({
+      statusFilter: [...this.statusFilter()],
+    }),
+    hasActiveFilters: () => this.statusFilter().length > 0,
+    applyFilters: (f) => {
+      this.statusFilter.set(f.statusFilter ? [...f.statusFilter] : []);
+    },
+    hasExternalOverride: () => !!this.route?.snapshot?.queryParamMap?.has('status'),
+  });
   showStatusDropdown = signal(false);
   ChevronDown = ChevronDown;
 

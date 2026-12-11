@@ -7,10 +7,12 @@ export interface StorageSignalScreenMapping {
 }
 
 /**
- * Maps a localStorage key to a screen identifier and corresponding property path.
+ * Maps a localStorage key to a screen identifier and corresponding visual preference property path.
+ * Filter and search keys are intentionally excluded so they remain local to the session (F5)
+ * and are only persisted remotely when the user explicitly saves a default filter.
  */
 export function parseScreenKeyMapping(key: string): StorageSignalScreenMapping | null {
-  // 1. Plan View
+  // 1. Plan View (visual preferences & onboarding flags only)
   if (key === 'plan-view-mode') return { screen: 'plan', prop: 'viewMode' };
   if (key === 'plan-view-zoom-level') return { screen: 'plan', prop: 'zoomLevel' };
   if (key === 'plan-view-show-availability') return { screen: 'plan', prop: 'showAvailability' };
@@ -18,32 +20,14 @@ export function parseScreenKeyMapping(key: string): StorageSignalScreenMapping |
   if (key === 'plan-view-planning-mode') return { screen: 'plan', prop: 'planningMode' };
   if (key === 'plan-view-capacity-year') return { screen: 'plan', prop: 'selectedCapacityYear' };
   if (key === 'plan-view-label-column-width') return { screen: 'plan', prop: 'labelColumnWidth' };
-  if (key === 'plan-view-week-filters') return { screen: 'plan', prop: 'weekFilters' };
-  if (key === 'plan-view-filter-equipes') return { screen: 'plan', prop: 'filterEquipeIds' };
-  if (key === 'plan-view-filter-projets') return { screen: 'plan', prop: 'filterProjetIds' };
-  if (key === 'plan-view-filter-resources') return { screen: 'plan', prop: 'filterResourceIds' };
-  if (key === 'plan-view-filter-statuses') return { screen: 'plan', prop: 'filterStatusIds' };
-  if (key === 'plan-view-filter-jalon-types') return { screen: 'plan', prop: 'filterJalonTypes' };
-  if (key === 'plan-view-filter-period-enabled') return { screen: 'plan', prop: 'filterPeriodEnabled' };
-  if (key === 'plan-view-filter-period-start') return { screen: 'plan', prop: 'filterPeriodStart' };
-  if (key === 'plan-view-filter-period-end') return { screen: 'plan', prop: 'filterPeriodEnd' };
-  if (key === 'plan-view-filter-size-enabled') return { screen: 'plan', prop: 'filterSizeEnabled' };
-  if (key === 'plan-view-filter-size-criterion') return { screen: 'plan', prop: 'filterSizeCriterion' };
-  if (key === 'plan-view-filter-size-operator') return { screen: 'plan', prop: 'filterSizeOperator' };
-  if (key === 'plan-view-filter-size-value') return { screen: 'plan', prop: 'filterSizeValue' };
-  if (key === 'plan-view-global-search') return { screen: 'plan', prop: 'globalSearch' };
-  if (key === 'plan-view-filter-search') return { screen: 'plan', prop: 'filterProjetSearch' };
   if (key === 'tutorial-actions-menu-v1') return { screen: 'plan', prop: 'hasSeenTutorialActions' };
   if (key === 'tutorial-view-mode-selector-v1') return { screen: 'plan', prop: 'hasSeenTutorialViewMode' };
 
-  // 2. Capacity View
+  // 2. Capacity View (visual preferences only)
   if (key === 'capacity-view-zoom-level') return { screen: 'capacity', prop: 'zoomLevel' };
-  if (key === 'capacity-view-selected-teams') return { screen: 'capacity', prop: 'selectedTeamIds' };
 
-  // 3. Projects View
+  // 3. Projects View (visual preferences only)
   if (key === 'projects_view_mode') return { screen: 'projects', prop: 'viewMode' };
-  if (key === 'projects_view_status_filter') return { screen: 'projects', prop: 'statusFilter' };
-  if (key === 'projects_view_search_query') return { screen: 'projects', prop: 'searchQuery' };
 
   return null;
 }

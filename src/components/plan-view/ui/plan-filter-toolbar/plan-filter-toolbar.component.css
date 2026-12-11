@@ -1,5 +1,7 @@
 /* ===== Filter summary bar ===== */
 .filter-summary-bar {
+  position: relative;
+  z-index: 200;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -104,6 +106,8 @@
 
 /* ===== Calendar Controls (Filters container) ===== */
 .calendar-controls {
+  position: relative;
+  z-index: 200;
   display: flex;
   justify-content: flex-start;
   align-items: center;
@@ -115,6 +119,12 @@
   border: 1px solid var(--border-default);
   box-shadow: var(--shadow-sm);
   flex-wrap: wrap;
+}
+
+.default-filter-actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
 }
 
 /* Search bar */

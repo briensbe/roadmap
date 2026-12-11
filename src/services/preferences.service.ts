@@ -1,12 +1,10 @@
 import { Injectable, inject, signal, computed, effect } from '@angular/core';
 import { SupabaseService } from './supabase.service';
-import { environment } from '../environments/environment';
 import {
   RoadmapUserPreferences,
   DEFAULT_USER_PREFERENCES,
-  PlanScreenPreferences,
-  CapacityScreenPreferences,
-  ProjectsScreenPreferences,
+  DefaultFiltersScreenKey,
+  ScreenDefaultFiltersMap,
 } from '../models/preferences.model';
 import { THEME_STORAGE_KEY, ThemePreference } from './theme.service';
 import { DB_TABLES } from '../constants/db-tables';
@@ -74,12 +72,10 @@ export class PreferencesService {
    */
   readonly isDirty = computed<boolean>(() => !deepEqual(this._preferences(), this._persistedPreferences()));
 
-  private destroyListeners?: () => void;
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
   private currentUserId: string | null = null;
 
   constructor() {
-    this.setupLifecycleListeners();
     this.setupAuthSync();
   }
 
@@ -105,40 +101,12 @@ export class PreferencesService {
   }
 
   /**
-   * Setup browser lifecycle listeners (visibilitychange, pagehide) for event-driven flush
-   */
-  private setupLifecycleListeners() {
-    if (typeof window === 'undefined' || typeof document === 'undefined') return;
-
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') {
-        this.flush(true);
-      }
-    };
-
-    const onPageHide = () => {
-      this.flush(true);
-    };
-
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    window.addEventListener('pagehide', onPageHide);
-
-    this.destroyListeners = () => {
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      window.removeEventListener('pagehide', onPageHide);
-    };
-  }
-
-  /**
-   * Clean up lifecycle listeners (mainly for unit tests)
+   * Clean up timers (mainly for unit tests)
    */
   destroy() {
     if (this.debounceTimer) {
       clearTimeout(this.debounceTimer);
       this.debounceTimer = null;
-    }
-    if (this.destroyListeners) {
-      this.destroyListeners();
     }
   }
 
@@ -280,9 +248,84 @@ export class PreferencesService {
   }
 
   /**
+   * Retrieve explicit default filters saved for a screen (null if none saved)
+   */
+  getDefaultFilters<K extends DefaultFiltersScreenKey>(screenKey: K): ScreenDefaultFiltersMap[K] | null {
+    const screenPrefs = this._preferences().screens?.[screenKey];
+    const defaults = screenPrefs?.defaultFilters as ScreenDefaultFiltersMap[K] | undefined;
+    return defaults ? structuredClone(defaults) : null;
+  }
+
+  /**
+   * Explicitly save default filters for a screen and flush immediately to Supabase
+   */
+  async saveDefaultFilters<K extends DefaultFiltersScreenKey>(
+    screenKey: K,
+    filters: ScreenDefaultFiltersMap[K]
+  ): Promise<void> {
+    const cloned = structuredClone(filters);
+    this._preferences.update((current) => ({
+      ...current,
+      hasSeenFilterDefaultHint: true,
+      screens: {
+        ...(current.screens || {}),
+        [screenKey]: {
+          ...((current.screens?.[screenKey] || {}) as Record<string, unknown>),
+          defaultFilters: cloned,
+        },
+      },
+    }));
+    await this.flush();
+  }
+
+  /**
+   * Explicitly clear saved default filters for a screen and flush immediately to Supabase
+   */
+  async clearDefaultFilters(screenKey: DefaultFiltersScreenKey): Promise<void> {
+    const currentScreen = this._preferences().screens?.[screenKey];
+    if (!currentScreen || currentScreen.defaultFilters === undefined) {
+      return;
+    }
+
+    this._preferences.update((current) => {
+      const screenObj = { ...((current.screens?.[screenKey] || {}) as Record<string, unknown>) };
+      delete screenObj['defaultFilters'];
+      return {
+        ...current,
+        screens: {
+          ...(current.screens || {}),
+          [screenKey]: screenObj,
+        },
+      };
+    });
+    await this.flush();
+  }
+
+  /**
+   * Whether the user has already seen/dismissed the one-time default filter nudge
+   */
+  hasSeenFilterDefaultHint(): boolean {
+    return this._preferences().hasSeenFilterDefaultHint === true;
+  }
+
+  /**
+   * Permanently mark the one-time default filter nudge as seen in Supabase
+   */
+  async markFilterDefaultHintSeen(): Promise<void> {
+    if (this._preferences().hasSeenFilterDefaultHint === true) {
+      return;
+    }
+    this._preferences.update((current) => ({
+      ...current,
+      hasSeenFilterDefaultHint: true,
+    }));
+    await this.flush();
+  }
+
+  /**
    * Flush in-memory preferences to Supabase if dirty
    */
-  async flush(useKeepalive = false): Promise<void> {
+  async flush(): Promise<void> {
     if (this.debounceTimer) {
       clearTimeout(this.debounceTimer);
       this.debounceTimer = null;
@@ -298,13 +341,6 @@ export class PreferencesService {
     }
 
     const payload = structuredClone(this._preferences());
-
-    // Tab close / unload fallback: use keepalive fetch so the browser doesn't abort
-    if (useKeepalive && typeof window !== 'undefined' && typeof window.fetch === 'function') {
-      this.flushWithKeepalive(user.id, payload);
-      this._persistedPreferences.set(structuredClone(payload));
-      return;
-    }
 
     try {
       const { error } = await this.supabaseService.client
@@ -325,32 +361,6 @@ export class PreferencesService {
       }
     } catch (err) {
       console.error('[Preferences] Unexpected error during preferences flush:', err);
-    }
-  }
-
-  private flushWithKeepalive(userId: string, payload: RoadmapUserPreferences) {
-    try {
-      const token = this.supabaseService.accessToken || environment.supabaseKey;
-      const url = `${environment.supabaseUrl}/rest/v1/${DB_TABLES.USER_PREFERENCES}?on_conflict=user_id`;
-      fetch(url, {
-        method: 'POST',
-        headers: {
-          'apikey': environment.supabaseKey,
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          'Prefer': 'resolution=merge-duplicates',
-        },
-        body: JSON.stringify({
-          user_id: userId,
-          preferences: payload,
-          updated_at: new Date().toISOString(),
-        }),
-        keepalive: true,
-      }).catch((err) => {
-        console.warn('[Preferences] keepalive fetch error on unload:', err);
-      });
-    } catch (e) {
-      console.warn('[Preferences] keepalive flush exception:', e);
     }
   }
 

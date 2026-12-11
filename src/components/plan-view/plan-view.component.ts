@@ -33,6 +33,8 @@ import { FormsModule } from '@angular/forms';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { textContains } from '../../utils/text.utils';
 import { storageSignal } from '../../utils/storage-signal';
+import { createDefaultFilterController } from '../../utils/default-filter-state';
+import { PlanDefaultFilters } from '../../models/preferences.model';
 import { SelectionToolbarComponent } from '../selection-toolbar.component';
 import { ProjectModalComponent } from '../project-modal.component';
 import { MilestoneModalComponent } from '../milestones/milestone-modal.component';
@@ -455,6 +457,66 @@ export class PlanViewComponent implements OnInit, AfterViewInit, OnDestroy {
 
   activeFiltersCount = computed(() => M.computeActiveFiltersCount(this.filterSummaryState));
   activeFiltersSummary = computed(() => M.computeActiveFiltersSummary(this.filterSummaryState));
+
+  private static readonly PLAN_FILTER_STORAGE_KEYS = [
+    'plan-view-filter-equipes',
+    'plan-view-filter-projets',
+    'plan-view-filter-resources',
+    'plan-view-filter-statuses',
+    'plan-view-filter-jalon-types',
+    'plan-view-filter-period-enabled',
+    'plan-view-filter-period-start',
+    'plan-view-filter-period-end',
+    'plan-view-filter-size-enabled',
+    'plan-view-filter-size-criterion',
+    'plan-view-filter-size-operator',
+    'plan-view-filter-size-value',
+    'plan-view-week-filters',
+  ] as const;
+
+  readonly defaultFilterCtrl = createDefaultFilterController({
+    screen: 'plan',
+    storageKeys: PlanViewComponent.PLAN_FILTER_STORAGE_KEYS,
+    getCurrentFilters: (): PlanDefaultFilters => ({
+      filterEquipeIds: [...this.filterEquipeIds()],
+      filterProjetIds: [...this.filterProjetIds()],
+      filterResourceIds: [...this.filterResourceIds()],
+      filterStatusIds: [...this.filterStatusIds()],
+      filterJalonTypes: [...this.filterJalonTypes()],
+      filterPeriodEnabled: this.filterPeriodEnabled(),
+      filterPeriodStart: this.filterPeriodStart(),
+      filterPeriodEnd: this.filterPeriodEnd(),
+      filterSizeEnabled: this.filterSizeEnabled(),
+      filterSizeCriterion: this.filterSizeCriterion(),
+      filterSizeOperator: this.filterSizeOperator(),
+      filterSizeValue: this.filterSizeValue(),
+      weekFilters: [...this.weekFilters()],
+    }),
+    hasActiveFilters: () =>
+      this.filterEquipeIds().length > 0 ||
+      this.filterProjetIds().length > 0 ||
+      this.filterStatusIds().length > 0 ||
+      this.filterResourceIds().length > 0 ||
+      this.filterJalonTypes().length > 0 ||
+      this.filterPeriodEnabled() ||
+      (this.filterSizeEnabled() && this.filterSizeValue() !== null) ||
+      this.weekFilters().length > 0,
+    applyFilters: (f) => {
+      this.filterEquipeIds.set(f.filterEquipeIds ? [...f.filterEquipeIds] : []);
+      this.filterProjetIds.set(f.filterProjetIds ? [...f.filterProjetIds] : []);
+      this.filterResourceIds.set(f.filterResourceIds ? [...f.filterResourceIds] : []);
+      this.filterStatusIds.set(f.filterStatusIds ? [...f.filterStatusIds] : []);
+      this.filterJalonTypes.set(f.filterJalonTypes ? [...f.filterJalonTypes] : []);
+      this.filterPeriodEnabled.set(f.filterPeriodEnabled ?? false);
+      this.filterPeriodStart.set(f.filterPeriodStart ?? '');
+      this.filterPeriodEnd.set(f.filterPeriodEnd ?? '');
+      this.filterSizeEnabled.set(f.filterSizeEnabled ?? false);
+      this.filterSizeCriterion.set((f.filterSizeCriterion as M.SizeFilterCriterion) ?? 'charges_all');
+      this.filterSizeOperator.set((f.filterSizeOperator as M.SizeFilterOperator) ?? 'gte');
+      this.filterSizeValue.set(f.filterSizeValue ?? null);
+      this.weekFilters.set(f.weekFilters ? [...f.weekFilters] : []);
+    },
+  });
 
   constructor() {
     // Re-apply filters automatically whenever remote preferences update signals or local signals change
