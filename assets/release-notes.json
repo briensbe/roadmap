@@ -1,13 +1,32 @@
 [
   {
+    "version": "2026.12.11",
+    "date": "2026-12-11",
+    "news": [
+      {
+        "title": "Planification : Création de projet depuis la modale d'ajout",
+        "items": [
+          "En vues Par équipe et Par ressource, la création d'un nouveau projet depuis la modale d'ajout laisse la sélection ouverte et affiche le projet créé en tête de liste, sans l'associer automatiquement."
+        ]
+      },
+      {
+        "title": "Filtre par défaut sur Planification, Capacité et Projets",
+        "items": [
+          "Enregistrez en un clic votre filtre par défaut (« Définir par défaut ») pour le retrouver automatiquement à chaque nouvelle session, tout en gardant vos filtres temporaires libres en cours de journée.",
+          "Possibilité de mettre à jour, supprimer ou restaurer votre filtre par défaut à tout moment en un clic."
+        ],
+        "imageUrl": "assets/release-notes/2026-12-11-filtre-par-defaut.png",
+        "imageMaxHeight": 200
+      }
+    ]
+  },
+  {
     "version": "2026.12.05",
     "date": "2026-12-05",
     "news": [
       {
         "title": "Interface",
-        "items": [
-          "Remplacement du favicon par le logo vectoriel (SVG) de l'application."
-        ]
+        "items": ["Remplacement du favicon par le logo vectoriel (SVG) de l'application."]
       }
     ]
   },
