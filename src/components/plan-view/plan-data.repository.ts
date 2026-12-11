@@ -398,36 +398,6 @@ export class PlanDataRepository {
     return errors;
   }
 
-  async linkNewlyCreatedProject(
-    viewMode: PlanViewMode,
-    newProjectId: string,
-    selectedParentRow: ParentRow,
-    selectedChildRowToLink: ChildRow | null,
-  ): Promise<void> {
-    if (viewMode === 'team') {
-      await this.linkProjectAndAddTeamResources(newProjectId, selectedParentRow.id);
-    } else if (viewMode === 'resource') {
-      if (!selectedChildRowToLink) {
-        const [equipeId, type, rawResId] = selectedParentRow.id.split('_');
-        await this.chargeService.createChargeWithoutDates(
-          newProjectId,
-          equipeId,
-          type === 'role' ? rawResId : undefined,
-          type === 'personne' ? rawResId : undefined,
-        );
-      } else {
-        const equipeId = selectedParentRow.id.split('_')[0];
-        const [type, resId] = selectedChildRowToLink.id.split('_');
-        await this.chargeService.createChargeWithoutDates(
-          newProjectId,
-          equipeId,
-          type === 'role' ? resId : undefined,
-          type === 'personne' ? resId : undefined,
-        );
-      }
-    }
-  }
-
   async loadAvailableResourcesForProjectTeam(
     viewMode: PlanViewMode,
     parent: ParentRow,

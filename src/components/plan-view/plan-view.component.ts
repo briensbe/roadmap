@@ -378,6 +378,7 @@ export class PlanViewComponent implements OnInit, AfterViewInit, OnDestroy {
   linkModalSearchQuery = '';
   linkModalStatusFilter = '';
   linkModalIsSaving = false;
+  newlyCreatedLinkProjectIds: string[] = [];
 
   showAddResourceModal = false;
   selectedChildRow: M.ChildRow | null = null;
@@ -1211,6 +1212,55 @@ export class PlanViewComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.allProjects.find((p) => p.id === id);
   }
 
+  isNewlyCreatedLinkProject(id: string): boolean {
+    return this.newlyCreatedLinkProjectIds.includes(id);
+  }
+
+  private refreshLinkableItems(): void {
+    if (!this.selectedParentRow) {
+      this.linkableItems = [];
+      return;
+    }
+
+    const mode = this.viewMode();
+    if (mode === 'project') {
+      const existing = new Set(this.selectedParentRow.children.map((c) => c.id));
+      this.linkableItems = this.allEquipes
+        .filter((e) => !existing.has(e.id!))
+        .map((e) => ({ id: e.id!, label: e.nom }));
+      return;
+    }
+
+    const existing =
+      mode === 'team'
+        ? new Set(this.selectedParentRow.children.map((c) => c.id))
+        : new Set(
+            (this.selectedChildRowToLink
+              ? this.selectedChildRowToLink.resources
+              : this.selectedParentRow.children[0]?.resources || []
+            ).map((r) => r.projectId),
+          );
+
+    const items = this.allProjects
+      .filter((p) => !existing.has(p.id!))
+      .map((p) => ({ id: p.id!, label: p.nom_projet }));
+
+    if (this.newlyCreatedLinkProjectIds.length === 0) {
+      this.linkableItems = items;
+      return;
+    }
+
+    const pinnedOrder = new Map(this.newlyCreatedLinkProjectIds.map((id, idx) => [id, idx]));
+    const pinned: M.LinkableItem[] = [];
+    const rest: M.LinkableItem[] = [];
+    for (const item of items) {
+      if (pinnedOrder.has(item.id)) pinned.push(item);
+      else rest.push(item);
+    }
+    pinned.sort((a, b) => pinnedOrder.get(a.id)! - pinnedOrder.get(b.id)!);
+    this.linkableItems = [...pinned, ...rest];
+  }
+
   openLinkModal(row: M.ParentRow, child?: M.ChildRow) {
     if (!this.permissionService.ensureCanEdit()) return;
     this.selectedParentRow = row;
@@ -1220,18 +1270,8 @@ export class PlanViewComponent implements OnInit, AfterViewInit, OnDestroy {
     this.linkModalSearchQuery = '';
     this.linkModalStatusFilter = '';
     this.linkModalIsSaving = false;
-
-    const mode = this.viewMode();
-    if (mode === 'project') {
-      const existing = new Set(row.children.map((c) => c.id));
-      this.linkableItems = this.allEquipes.filter((e) => !existing.has(e.id!)).map((e) => ({ id: e.id!, label: e.nom }));
-    } else if (mode === 'team') {
-      const existing = new Set(row.children.map((c) => c.id));
-      this.linkableItems = this.allProjects.filter((p) => !existing.has(p.id!)).map((p) => ({ id: p.id!, label: p.nom_projet }));
-    } else if (mode === 'resource') {
-      const existing = new Set((child ? child.resources : row.children[0]?.resources || []).map((r) => r.projectId));
-      this.linkableItems = this.allProjects.filter((p) => !existing.has(p.id!)).map((p) => ({ id: p.id!, label: p.nom_projet }));
-    }
+    this.newlyCreatedLinkProjectIds = [];
+    this.refreshLinkableItems();
     this.showLinkModal = true;
   }
 
@@ -1244,6 +1284,7 @@ export class PlanViewComponent implements OnInit, AfterViewInit, OnDestroy {
     this.linkModalSearchQuery = '';
     this.linkModalStatusFilter = '';
     this.linkModalIsSaving = false;
+    this.newlyCreatedLinkProjectIds = [];
   }
 
   async linkItem() {
@@ -1318,17 +1359,27 @@ export class PlanViewComponent implements OnInit, AfterViewInit, OnDestroy {
 
   async onProjectSaved(newProject?: M.Projet) {
     this.showProjectModal = false;
-    if (this.isCreatingProjectFromLink && newProject?.id && this.selectedParentRow) {
+    if (this.isCreatingProjectFromLink && newProject?.id && this.showLinkModal && this.selectedParentRow) {
       this.isCreatingProjectFromLink = false;
-      try {
-        await this.repo.linkNewlyCreatedProject(this.viewMode(), newProject.id, this.selectedParentRow, this.selectedChildRowToLink);
-        await this.loadData({ showSkeleton: false });
-        this.closeLinkModal();
-      } catch (error: unknown) {
-        console.error('Error linking newly created project:', error);
-        this.toast.error(`Le projet "${newProject.nom_projet}" a été créé, mais une erreur est survenue lors de son association : ${toErrorMessage(error)}`);
+      this.newlyCreatedLinkProjectIds = [
+        newProject.id,
+        ...this.newlyCreatedLinkProjectIds.filter((id) => id !== newProject.id),
+      ];
+      this.linkModalSearchQuery = '';
+      this.linkModalStatusFilter = '';
+      if (!this.allProjects.some((p) => p.id === newProject.id)) {
+        this.allProjects = [newProject, ...this.allProjects];
+      }
+      this.refreshLinkableItems();
+      this.cdr.markForCheck();
+
+      await this.loadData({ showSkeleton: false });
+      if (this.showLinkModal && this.selectedParentRow) {
+        this.refreshLinkableItems();
+        this.cdr.markForCheck();
       }
     } else {
+      this.isCreatingProjectFromLink = false;
       await this.loadData({ showSkeleton: false });
     }
   }

@@ -1856,10 +1856,11 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (item of filteredLinkableItems; track item) {
+                  @for (item of filteredLinkableItems; track item.id) {
                     <tr
                       class="lm-row"
                       [class.lm-row-selected]="isLinkSelected(item.id)"
+                      [class.lm-row-new]="isNewlyCreatedLinkProject(item.id)"
                       (click)="toggleLinkSelection(item.id)">
                       <td class="lm-col-check" (click)="$event.stopPropagation(); toggleLinkSelection(item.id)">
                         <input
@@ -1877,7 +1878,12 @@
                       <td class="lm-col-ref">
                         <span class="lm-ref-text">{{ getLinkableProjectData(item.id)?.reference_externe || '' }}</span>
                       </td>
-                      <td class="lm-col-name">{{ item.label }}</td>
+                      <td class="lm-col-name">
+                        {{ item.label }}
+                        @if (isNewlyCreatedLinkProject(item.id)) {
+                          <span class="lm-new-badge">Nouveau</span>
+                        }
+                      </td>
                       <td class="lm-col-status">
                         <span class="status-badge small" [attr.data-status]="getLinkableProjectData(item.id)?.statut">{{
                           getLinkableProjectData(item.id)?.statut

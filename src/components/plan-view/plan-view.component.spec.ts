@@ -411,4 +411,92 @@ describe('PlanViewComponent - Vue Par Service', () => {
       expect(toolbar).toBeTruthy();
     });
   });
+
+  describe('Nouveau projet depuis la modale Ajouter Projet(s)', () => {
+    const newProjectZ = {
+      id: 'proj-z',
+      id_projet: 99,
+      code_projet: 'PRJ-99',
+      nom_projet: 'Zeta Nouveau Projet',
+      statut: 'En cours' as const,
+      chiffrage_initial: 0,
+      chiffrage_revise: 0,
+      chiffrage_previsionnel: 0,
+      temps_consomme: 0,
+    };
+
+    const newProjectM = {
+      id: 'proj-m',
+      id_projet: 100,
+      code_projet: 'PRJ-100',
+      nom_projet: 'Middle Projet',
+      statut: 'Actif' as const,
+      chiffrage_initial: 0,
+      chiffrage_revise: 0,
+      chiffrage_previsionnel: 0,
+      temps_consomme: 0,
+    };
+
+    it('should keep link modal open in team view, not auto-link, and pin newly created project at the top', async () => {
+      component.viewMode.set('team');
+      const teamRow = { id: 'team-1', label: 'Squad Alpha', children: [] } as any;
+      component.openLinkModal(teamRow);
+      component.linkModalSearchQuery = 'Refonte';
+      component.linkModalStatusFilter = 'Actif';
+
+      spyOn(component, 'loadData').and.callFake(async () => {
+        // Simulate classic server order where newProjectZ is at the end
+        component.allProjects = [...component.allProjects.filter((p) => p.id !== newProjectZ.id), newProjectZ];
+      });
+
+      component.openNewProjectFromLink();
+      expect(component.showProjectModal).toBeTrue();
+      expect(component.isCreatingProjectFromLink).toBeTrue();
+
+      await component.onProjectSaved(newProjectZ);
+
+      expect(component.showProjectModal).toBeFalse();
+      expect(component.showLinkModal).toBeTrue();
+      expect(component.isCreatingProjectFromLink).toBeFalse();
+      expect(component.linkModalSearchQuery).toBe('');
+      expect(component.linkModalStatusFilter).toBe('');
+      expect(component.filteredLinkableItems[0]?.id).toBe('proj-z');
+      expect(component.isNewlyCreatedLinkProject('proj-z')).toBeTrue();
+      expect(chargeServiceSpy.createChargeWithoutDates).not.toHaveBeenCalled();
+    });
+
+    it('should keep link modal open in resource view and pin multiple newly created projects in reverse creation order', async () => {
+      component.viewMode.set('resource');
+      const resRow = { id: 'team-1_role_role-back', label: 'Dev Backend', children: [{ resources: [] }] } as any;
+      component.openLinkModal(resRow);
+
+      spyOn(component, 'loadData').and.callFake(async () => {
+        const base = component.allProjects.filter((p) => p.id !== newProjectZ.id && p.id !== newProjectM.id);
+        const extras = [newProjectM, newProjectZ].filter((np) =>
+          component.allProjects.some((existing) => existing.id === np.id),
+        );
+        component.allProjects = [...base, ...extras];
+      });
+
+      component.openNewProjectFromLink();
+      await component.onProjectSaved(newProjectZ);
+
+      expect(component.showLinkModal).toBeTrue();
+      expect(component.filteredLinkableItems[0]?.id).toBe('proj-z');
+
+      component.openNewProjectFromLink();
+      await component.onProjectSaved(newProjectM);
+
+      expect(component.showLinkModal).toBeTrue();
+      expect(component.filteredLinkableItems[0]?.id).toBe('proj-m');
+      expect(component.filteredLinkableItems[1]?.id).toBe('proj-z');
+      expect(chargeServiceSpy.createChargeWithoutDates).not.toHaveBeenCalled();
+
+      // Closing and reopening restores normal order
+      component.closeLinkModal();
+      component.openLinkModal(resRow);
+      expect(component.isNewlyCreatedLinkProject('proj-m')).toBeFalse();
+      expect(component.filteredLinkableItems[0]?.id).toBe('proj-1');
+    });
+  });
 });

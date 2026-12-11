@@ -4,6 +4,12 @@
     "date": "2026-12-11",
     "news": [
       {
+        "title": "Planification : Création de projet depuis la modale d'ajout",
+        "items": [
+          "En vues Par équipe et Par ressource, la création d'un nouveau projet depuis la modale d'ajout laisse la sélection ouverte et affiche le projet créé en tête de liste, sans l'associer automatiquement."
+        ]
+      },
+      {
         "title": "Filtre par défaut sur Planification, Capacité et Projets",
         "items": [
           "Enregistrez en un clic votre filtre par défaut (« Définir par défaut ») pour le retrouver automatiquement à chaque nouvelle session, tout en gardant vos filtres temporaires libres en cours de journée.",
